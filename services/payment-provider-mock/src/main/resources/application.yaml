@@ -19,3 +19,17 @@ management:
     health:
       probes:
         enabled: true
+
+# Zachowanie operatora na starcie. W trakcie działania zmienia je POST /admin/behavior.
+mock:
+  behavior:
+    authorize:
+      latency-p50-ms: 80
+      latency-p99-ms: 300
+      error-rate: 0
+      outage: false
+    capture:
+      latency-p50-ms: 120
+      latency-p99-ms: 500
+      error-rate: 0
+      outage: false
