@@ -75,6 +75,7 @@ if [ "${gw:-0}" -gt 0 ] && [ "$gw" -lt "${cl:-0}" ] && [ "$cl" -lt "${dk:-0}" ];
 else
   fail "kolejność: Gateway=$gw klaster=$cl dyski=$dk"
 fi
+expect_call "nazwa i strefa klastra dopasowane dokładnie" 'clusters list .*--filter=name~\^flash-sale\$ AND location~\^europe-west1-b\$'
 expect_call "logowanie przez endpoint DNS" 'get-credentials flash-sale .*--dns-endpoint'
 refute_call "nie rusza domyślnego kubeconfig" '^kubeconfig brak$'
 expect_call "tylko odłączone dyski z PVC" 'disks list .*--zones=europe-west1-b.*name~\^pvc- AND -users:\*'

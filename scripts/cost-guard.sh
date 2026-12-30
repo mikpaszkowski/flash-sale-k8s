@@ -64,7 +64,9 @@ delete_gateways() {
 }
 
 clean() {
-  query container clusters list --filter="name=$CLUSTER_NAME AND location=$CLUSTER_ZONE" --format="value(name)"
+  # Wyrażenie regularne, bo operator "=" w filtrach gcloud ma w przyszłości pasować też do części nazwy.
+  query container clusters list --format="value(name)" \
+    --filter="name~^$CLUSTER_NAME\$ AND location~^$CLUSTER_ZONE\$"
   if [ -n "$RESULT" ]; then
     echo "Usuwam obiekty Gateway..."
     local kubeconfig
