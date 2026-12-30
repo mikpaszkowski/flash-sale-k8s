@@ -1,0 +1,40 @@
+name: Bezpiecznik kosztów
+
+# Usuwa klaster zostawiony na noc. To druga linia obrony, pierwszą jest sprzątanie po każdej sesji:
+# GitHub może opóźnić albo pominąć przebieg, a po 60 dniach bez aktywności w repo wyłącza harmonogram.
+on:
+  schedule:
+    # Nie o pełnej godzinie, bo wtedy GitHub najczęściej opóźnia przebiegi.
+    - cron: "7 1 * * *"
+      timezone: "Europe/Warsaw"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cost-guard
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    if: vars.GCP_COST_GUARD_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # logowanie do GCP bez kluczy (Workload Identity Federation)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_COST_GUARD_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - name: Usuń klaster i sprawdź, co zostało
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: scripts/cost-guard.sh clean
