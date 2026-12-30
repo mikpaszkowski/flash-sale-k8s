@@ -9,7 +9,16 @@ skalowania, obsługi nagłych peaków ruchu, Kafki oraz Spring Boot / Spring Clo
 
 Nauka przebiega etapami: prosta konfiguracja → test obciążenia ją psuje → diagnoza i poprawka.
 
-> Status: projektowanie.
+> Status: etap 0 gotowy do budowy. Działa pierwsza usługa (`payment-provider-mock`), CI i bezpiecznik kosztów.
+
+## Etapy
+
+| # | Etap | Opis |
+|---|---|---|
+| 0 | Fundament: Terraform, GKE, CI bez kluczy, kontrola kosztów | [00-fundament.md](docs/stages/00-fundament.md) |
+
+Opis następnego etapu powstaje, zanim skończy się poprzedni. Cały plan etapów 0–9 jest
+w [dokumencie projektu](docs/superpowers/specs/2026-12-29-flash-sale-k8s-design.md).
 
 ## Jak działa system
 
@@ -42,3 +51,13 @@ z własnego komputera. Nocny bezpiecznik usuwa klaster, jeśli ktoś zapomni.
 ![Wdrażanie i kontrola kosztów](docs/diagrams/04-wdrazanie.drawio.png)
 
 Schematy to pliki `.drawio.png` z osadzonym diagramem: można je otworzyć i edytować w draw.io.
+
+## Praca z kodem
+
+Potrzebna jest Java 25. Mavena nie trzeba instalować.
+
+```bash
+./mvnw verify                                        # budowa i testy
+docker build -f services/payment-provider-mock/Dockerfile -t payment-provider-mock .
+for t in scripts/tests/*.test.sh; do bash "$t"; done   # testy skryptów
+```

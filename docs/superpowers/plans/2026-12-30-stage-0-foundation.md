@@ -54,19 +54,19 @@
   - `POST /capture`, nagłówek `Idempotency-Key`, body `{"authorizationId":"auth_…","amount":12000}` → `200 {"captureId":"cap_<uuid>","status":"CAPTURED"}`.
 - Produces (Java): `ProviderIds.of(String prefix, String idempotencyKey): String` — `prefix + UUID.nameUUIDFromBytes(...)`. Identyfikator wynika z klucza, więc idempotencja nie wymaga pamięci i przeżywa restart poda (pula `apps` jest na Spot).
 
-- [ ] **Step 1:** Zainstaluj JDK 25 (`brew install openjdk@25`, keg-only — nie zmienia domyślnej Javy). Utwórz oba `pom.xml` (parent `spring-boot-starter-parent:4.2.1`, `java.version=25`; startery `webmvc`, `validation`, `actuator`, `micrometer-registry-prometheus`; testowo `webmvc-test`; `finalName` = `app`), klasę startową i Maven Wrapper dla Mavena 3.9.10 (`mvn wrapper:wrapper -Dmaven=3.9.10`).
-- [ ] **Step 2:** `application.yaml`: `spring.threads.virtual.enabled: true` (wolny operator nie może ograniczać się własną pulą wątków), `management.endpoints.web.exposure.include: health,info,prometheus`, `management.endpoint.health.probes.enabled: true`, `spring.jackson.deserialization.fail-on-unknown-properties: true`.
-- [ ] **Step 3:** Napisz testy (MockMvc, pełny kontekst):
+- [x] **Step 1:** Zainstaluj JDK 25 (`brew install openjdk@25`, keg-only — nie zmienia domyślnej Javy). Utwórz oba `pom.xml` (parent `spring-boot-starter-parent:4.2.1`, `java.version=25`; startery `webmvc`, `validation`, `actuator`, `micrometer-registry-prometheus`; testowo `webmvc-test`; `finalName` = `app`), klasę startową i Maven Wrapper dla Mavena 3.9.10 (`mvn wrapper:wrapper -Dmaven=3.9.10`).
+- [x] **Step 2:** `application.yaml`: `spring.threads.virtual.enabled: true` (wolny operator nie może ograniczać się własną pulą wątków), `management.endpoints.web.exposure.include: health,info,prometheus`, `management.endpoint.health.probes.enabled: true`, `spring.jackson.deserialization.fail-on-unknown-properties: true`.
+- [x] **Step 3:** Napisz testy (MockMvc, pełny kontekst):
   - `approvesAuthorization` — `200`, `status=APPROVED`, `authorizationId` zaczyna się od `auth_`.
   - `sameIdempotencyKeyReturnsSameAuthorization` — dwa wywołania z kluczem `k1` dają ten sam `authorizationId`; klucz `k2` daje inny.
   - `declinesDeclinedToken` — `tok_declined` → `200`, `status=DECLINED`, pola `authorizationId` nie ma.
   - `capturesIdempotently` — dwa wywołania z tym samym kluczem dają ten sam `captureId` z prefiksem `cap_`.
   - `rejectsMissingOrBlankIdempotencyKey` — brak nagłówka oraz `"  "` → `400`, dla obu endpointów.
   - `rejectsNonPositiveAmount` — `amount` równe `0` i `-1` → `400`, dla obu endpointów.
-- [ ] **Step 4:** `JAVA_HOME=$(brew --prefix openjdk@25) ./mvnw -B -ntp verify` → testy nie przechodzą (404).
-- [ ] **Step 5:** Zaimplementuj `PaymentController`, `PaymentApi`, `ProviderIds`.
-- [ ] **Step 6:** Ta sama komenda → `BUILD SUCCESS`.
-- [ ] **Step 7:** Commit `Add Maven skeleton and payment provider mock`.
+- [x] **Step 4:** `JAVA_HOME=$(brew --prefix openjdk@25) ./mvnw -B -ntp verify` → testy nie przechodzą (404).
+- [x] **Step 5:** Zaimplementuj `PaymentController`, `PaymentApi`, `ProviderIds`.
+- [x] **Step 6:** Ta sama komenda → `BUILD SUCCESS`.
+- [x] **Step 7:** Commit `Add Maven skeleton and payment provider mock`.
 
 ---
 
@@ -86,8 +86,8 @@
 
 Reguły: `0 ≤ p50 ≤ p99 ≤ 120000`; `p50 = 0` tylko razem z `p99 = 0`; `0 ≤ errorRate ≤ 1`; naruszenie → `400`, stan bez zmian. Kolejność: `outage` → natychmiastowe `503`; potem opóźnienie; potem błąd `500` z prawdopodobieństwem `errorRate`. Rozkład opóźnienia jest log-normalny: `p50 * exp(σ·z)`, `σ = ln(p99/p50) / 2.3263`, `z` z rozkładu normalnego, wynik obcięty do 120000.
 
-- [ ] **Step 1:** `LatencySamplerTest` (ziarno `42`, 100 000 próbek): `matchesConfiguredPercentiles` — dla p50=100, p99=1000 empiryczne p50 mieści się w 95–105, p99 w 930–1070; `zeroMeansNoLatency` — `sampleMs(0,0) == 0`; `constantWhenPercentilesAreEqual` — `sampleMs(50,50) == 50`.
-- [ ] **Step 2:** `AdminControllerTest` (stan przywracany po każdym teście):
+- [x] **Step 1:** `LatencySamplerTest` (ziarno `42`, 100 000 próbek): `matchesConfiguredPercentiles` — dla p50=100, p99=1000 empiryczne p50 mieści się w 95–105, p99 w 930–1070; `zeroMeansNoLatency` — `sampleMs(0,0) == 0`; `constantWhenPercentilesAreEqual` — `sampleMs(50,50) == 50`.
+- [x] **Step 2:** `AdminControllerTest` (stan przywracany po każdym teście):
   - `returnsDefaults` — dokładnie JSON z bloku Interfaces.
   - `patchKeepsOmittedValues` — `{"authorize":{"errorRate":0.5}}` zmienia tylko to pole.
   - `outageAffectsOnlyChosenEndpoint` — `authorize.outage=true` → `/authorize` `503`, `/capture` `200`.
@@ -96,10 +96,10 @@ Reguły: `0 ≤ p50 ≤ p99 ≤ 120000`; `p50 = 0` tylko razem z `p99 = 0`; `0 �
   - `retryAfterErrorReturnsStableId` — po `errorRate=1`, a potem `0`, ten sam klucz daje ten sam `authorizationId` co świeże wywołanie.
   - `rejectsInvalidValues` — p50 > p99, `errorRate=1.5`, `errorRate=-0.1`, p99=120001, p50=0 z p99=100 → `400`, a `GET` zwraca stan bez zmian.
   - `rejectsUnknownField` — `{"authorize":{"latencyP50":10}}` → `400`.
-- [ ] **Step 3:** Uruchom `./mvnw -B -ntp verify` → testy nie przechodzą.
-- [ ] **Step 4:** Zaimplementuj klasy; `BehaviorStore` trzyma stan w `AtomicReference` i podmienia go w całości.
-- [ ] **Step 5:** `./mvnw -B -ntp verify` → `BUILD SUCCESS`.
-- [ ] **Step 6:** Commit `Add controllable faults to payment provider mock`.
+- [x] **Step 3:** Uruchom `./mvnw -B -ntp verify` → testy nie przechodzą.
+- [x] **Step 4:** Zaimplementuj klasy; `BehaviorStore` trzyma stan w `AtomicReference` i podmienia go w całości.
+- [x] **Step 5:** `./mvnw -B -ntp verify` → `BUILD SUCCESS`.
+- [x] **Step 6:** Commit `Add controllable faults to payment provider mock`.
 
 ---
 
@@ -113,16 +113,16 @@ Reguły: `0 ≤ p50 ≤ p99 ≤ 120000`; `p50 = 0` tylko razem z `p99 = 0`; `0 �
 - Produces: `scripts/image-tag.sh <usługa>` → na stdout pełny SHA ostatniego commita, który zmienił `services/<usługa>`, `libs`, `pom.xml`, `.mvn`, `mvnw` lub `.dockerignore`; nieznana usługa albo brak argumentu → kod 2.
 - Produces: obraz `europe-west1-docker.pkg.dev/$GCP_PROJECT_ID/flash-sale/<usługa>:<tag>`, `linux/amd64`.
 
-- [ ] **Step 1:** `image-tag.test.sh` tworzy tymczasowe repo git i sprawdza: zmiana w usłudze A zmienia tag A, a nie B; zmiana w `pom.xml` zmienia oba; zmiana w `docs/` nie zmienia żadnego; nieznana usługa → kod 2.
-- [ ] **Step 2:** `bash scripts/tests/image-tag.test.sh` → FAIL; napisz `image-tag.sh`; ponownie → PASS.
-- [ ] **Step 3:** Dockerfile (kontekst = katalog główny repo): etap `build` na `eclipse-temurin:25-jdk-noble`, `./mvnw -B -ntp -pl services/payment-provider-mock -am package -DskipTests`, rozpakowanie przez `java -Djarmode=tools -jar app.jar extract`; etap końcowy na `eclipse-temurin:25-jre-noble`, `USER 10001:10001` (numerycznie, żeby działało `runAsNonRoot`), `ENTRYPOINT ["java","-jar","app.jar"]`. Bez flag JVM: domyślne ustawienia są przełącznikiem etapu 3, a flagi podaje się przez `JAVA_TOOL_OPTIONS`.
-- [ ] **Step 4:** `.dockerignore`: `.git`, `**/target`, `docs`, `infra`, `load-tests`, `.idea`, `gha-creds-*.json`.
-- [ ] **Step 5:** Zbuduj obraz lokalnie i uruchom: `/actuator/health/readiness` → `200`, `POST /authorize` → `APPROVED`, `id -u` w kontenerze → `10001`; potem usuń kontener.
-- [ ] **Step 6:** `ci.yml` — wyzwalacze `pull_request`, `push` do `main`, `workflow_dispatch`; domyślnie `permissions: contents: read`; `concurrency` anuluje poprzednie przebiegi tylko dla PR:
+- [x] **Step 1:** `image-tag.test.sh` tworzy tymczasowe repo git i sprawdza: zmiana w usłudze A zmienia tag A, a nie B; zmiana w `pom.xml` zmienia oba; zmiana w `docs/` nie zmienia żadnego; nieznana usługa → kod 2.
+- [x] **Step 2:** `bash scripts/tests/image-tag.test.sh` → FAIL; napisz `image-tag.sh`; ponownie → PASS.
+- [x] **Step 3:** Dockerfile (kontekst = katalog główny repo): etap `build` na `eclipse-temurin:25-jdk-noble`, `./mvnw -B -ntp -pl services/payment-provider-mock -am package -DskipTests`, rozpakowanie przez `java -Djarmode=tools -jar app.jar extract`; etap końcowy na `eclipse-temurin:25-jre-noble`, `USER 10001:10001` (numerycznie, żeby działało `runAsNonRoot`), `ENTRYPOINT ["java","-jar","app.jar"]`. Bez flag JVM: domyślne ustawienia są przełącznikiem etapu 3, a flagi podaje się przez `JAVA_TOOL_OPTIONS`.
+- [x] **Step 4:** `.dockerignore`: `.git`, `**/target`, `docs`, `infra`, `load-tests`, `.idea`, `gha-creds-*.json`.
+- [x] **Step 5:** Zbuduj obraz lokalnie i uruchom: `/actuator/health/readiness` → `200`, `POST /authorize` → `APPROVED`, `id -u` w kontenerze → `10001`; potem usuń kontener.
+- [x] **Step 6:** `ci.yml` — wyzwalacze `pull_request`, `push` do `main`, `workflow_dispatch`; domyślnie `permissions: contents: read`; `concurrency` anuluje poprzednie przebiegi tylko dla PR:
   - `test`: `./mvnw -B -ntp verify`, testy skryptów, `shellcheck` skryptów, `actionlint` (`rhysd/actionlint:1.7.12`).
   - `services`: lista katalogów `services/*/Dockerfile` jako JSON dla matrycy.
   - `images` (po `test`, matryca usług, `id-token: write`, checkout z `fetch-depth: 0`): zawsze buduje obraz. Wypycha tylko na `main`, gdy `vars.GCP_PROJECT_ID` jest ustawione i `docker buildx imagetools inspect` nie znajduje tagu. Logowanie: `auth` z `token_format: access_token`, potem `docker/login-action` z użytkownikiem `oauth2accesstoken`.
-- [ ] **Step 7:** `actionlint` i `shellcheck` bez uwag. Commit `Add image build and CI workflow`.
+- [x] **Step 7:** `actionlint` i `shellcheck` bez uwag. Commit `Add image build and CI workflow`.
 
 ---
 
@@ -136,7 +136,7 @@ Reguły: `0 ≤ p50 ≤ p99 ≤ 120000`; `p50 = 0` tylko razem z `p99 = 0`; `0 �
 
 `check` wypisuje klastry, maszyny, dyski, forwarding rules i zarezerwowane adresy IP w całym projekcie. `clean`: (1) jeśli klaster istnieje, pobiera poświadczenia przez `--dns-endpoint` do tymczasowego `KUBECONFIG` i usuwa wszystkie obiekty `gateways.gateway.networking.k8s.io` z limitem 300 s; niepowodzenie daje ostrzeżenie; (2) usuwa klaster; (3) usuwa dyski `pvc-*` bez użytkowników w strefie klastra; (4) uruchamia `check` i zwraca jego kod.
 
-- [ ] **Step 1:** `cost-guard.test.sh` podstawia na `PATH` atrapy `gcloud` i `kubectl`, które zapisują wywołania i zwracają zadane wyniki. Przypadki:
+- [x] **Step 1:** `cost-guard.test.sh` podstawia na `PATH` atrapy `gcloud` i `kubectl`, które zapisują wywołania i zwracają zadane wyniki. Przypadki:
   - `check` przy pustym projekcie → 0; przy samym dysku → 1 i nazwa dysku na stdout.
   - `check`, gdy `gcloud` zwraca błąd → 2, bez komunikatu o czystym projekcie.
   - `clean` z klastrem → kolejność wywołań: usunięcie Gateway, usunięcie klastra, usunięcie dysków.
@@ -145,9 +145,9 @@ Reguły: `0 ≤ p50 ≤ p99 ≤ 120000`; `p50 = 0` tylko razem z `p99 = 0`; `0 �
   - `clean`, gdy usunięcie klastra zawodzi → kod różny od 0, klaster na liście.
   - lista dysków do usunięcia używa filtra `name~^pvc-` i `-users:*`.
   - brak `GCP_PROJECT_ID` albo zła komenda → 2, zero wywołań `gcloud`.
-- [ ] **Step 2:** Uruchom → FAIL; napisz `cost-guard.sh`; uruchom → PASS; `shellcheck` bez uwag.
-- [ ] **Step 3:** `cost-guard.yml`: `schedule` z `cron: '7 1 * * *'` i `timezone: "Europe/Warsaw"` (nie o pełnej godzinie, bo wtedy GitHub najczęściej opóźnia przebiegi) oraz `workflow_dispatch`; działa tylko, gdy `vars.GCP_COST_GUARD_SERVICE_ACCOUNT` jest ustawione; `setup-gcloud` z `install_components: gke-gcloud-auth-plugin`; `timeout-minutes: 45`; wywołuje `scripts/cost-guard.sh clean`.
-- [ ] **Step 4:** `actionlint` bez uwag. Commit `Add nightly cost guard`.
+- [x] **Step 2:** Uruchom → FAIL; napisz `cost-guard.sh`; uruchom → PASS; `shellcheck` bez uwag.
+- [x] **Step 3:** `cost-guard.yml`: `schedule` z `cron: '7 1 * * *'` i `timezone: "Europe/Warsaw"` (nie o pełnej godzinie, bo wtedy GitHub najczęściej opóźnia przebiegi) oraz `workflow_dispatch`; działa tylko, gdy `vars.GCP_COST_GUARD_SERVICE_ACCOUNT` jest ustawione; `setup-gcloud` z `install_components: gke-gcloud-auth-plugin`; `timeout-minutes: 45`; wywołuje `scripts/cost-guard.sh clean`.
+- [x] **Step 4:** `actionlint` bez uwag. Commit `Add nightly cost guard`.
 
 ---
 
@@ -160,6 +160,6 @@ Reguły: `0 ≤ p50 ≤ p99 ≤ 120000`; `p50 = 0` tylko razem z `p99 = 0`; `0 �
 **Interfaces:**
 - Consumes: kontrakt z Global Constraints, `scripts/cost-guard.sh`, `scripts/image-tag.sh`, workflow `ci.yml` i `cost-guard.yml`.
 
-- [ ] **Step 1:** Napisz opis w układzie z §5.9: cel; zanim zaczniesz (płatne konto, dedykowany projekt, wersje narzędzi — lokalne Terraform 1.5.7 i kubectl 1.30 są za stare — oraz sprawdzenie quota); co budujesz w obu warstwach; kontrakt nazw i zmiennych; uprawnienia potrzebne obu kontom usług; czego szukać; pytania naprowadzające; kryterium zaliczenia z komendami; sprzątanie i koszty. Bez gotowego Terraforma.
-- [ ] **Step 2:** Sprawdź: każda nazwa w opisie zgadza się ze skryptami i workflow; każda komenda `scripts/…` z opisu istnieje i działa; linki względne prowadzą do istniejących plików.
-- [ ] **Step 3:** Zaktualizuj README. Commit `Add stage 0 guide`.
+- [x] **Step 1:** Napisz opis w układzie z §5.9: cel; zanim zaczniesz (płatne konto, dedykowany projekt, wersje narzędzi — lokalne Terraform 1.5.7 i kubectl 1.30 są za stare — oraz sprawdzenie quota); co budujesz w obu warstwach; kontrakt nazw i zmiennych; uprawnienia potrzebne obu kontom usług; czego szukać; pytania naprowadzające; kryterium zaliczenia z komendami; sprzątanie i koszty. Bez gotowego Terraforma.
+- [x] **Step 2:** Sprawdź: każda nazwa w opisie zgadza się ze skryptami i workflow; każda komenda `scripts/…` z opisu istnieje i działa; linki względne prowadzą do istniejących plików.
+- [x] **Step 3:** Zaktualizuj README. Commit `Add stage 0 guide`.
