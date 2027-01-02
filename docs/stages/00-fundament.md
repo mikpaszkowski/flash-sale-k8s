@@ -12,10 +12,12 @@ klaster można bez żalu skasować i postawić od nowa.
 
 **Konto i projekt**
 
-- Konto rozliczeniowe musi być płatne. W okresie próbnym nie można wnioskować o zwiększenie limitów (quota).
-  Niewykorzystany kredyt 300 $ przechodzi na konto płatne, ale wygasa 90 dni od rejestracji.
-- Załóż osobny projekt GCP tylko na to repo. `scripts/cost-guard.sh` ogląda cały projekt i usuwa w nim odłączone
-  dyski `pvc-*`, więc nie powinien trafić na nic cudzego.
+- Konto próbne wystarcza na etapy 0–4, a Google nie obciąży karty, dopóki nie zamienisz go na płatne. Ma dwa
+  ograniczenia: nie można zwiększyć limitów (quota), a kredyt 300 $ wygasa 90 dni od rejestracji. Przed etapem 5
+  trzeba wybrać: konto płatne albo mniejsza skala.
+- Użyj projektu GCP, w którym nie ma i nie będzie nic innego. `scripts/cost-guard.sh` ogląda cały projekt i usuwa
+  w nim odłączone dyski `pvc-*`.
+- Terraform loguje się osobno od `gcloud`: uruchom `gcloud auth application-default login`.
 
 **Narzędzia**
 
@@ -30,17 +32,22 @@ Po instalacji sprawdź `which -a terraform kubectl`: starsza kopia w `/usr/local
 
 **Limity (quota)**
 
-Węzły to `e2-standard-4`, po 4 vCPU. Na start działają trzy (12 vCPU), a w etapach 5 i 7 nawet 15 (60 vCPU).
-Sprawdź limity od razu, bo na zwiększenie czasem się czeka:
+Węzły to `e2-standard-4`, po 4 vCPU. Na start działają trzy (12 vCPU), w etapie 4 do sześciu (24 vCPU), a pełna skala
+etapów 5 i 7 to nawet 15 (60 vCPU). Sprawdź limity, zanim zaczniesz:
 
 ```bash
+gcloud services enable compute.googleapis.com
 gcloud compute regions describe europe-west1 --flatten="quotas[]" \
-  --format="table(quotas.metric,quotas.limit,quotas.usage)" | grep -E "^(CPUS|PREEMPTIBLE_CPUS|SSD_TOTAL_GB) "
+  --format="table(quotas.metric,quotas.limit,quotas.usage)" | grep -E "^(CPUS|E2_CPUS|PREEMPTIBLE_CPUS|SSD_TOTAL_GB) "
 gcloud compute project-info describe --flatten="quotas[]" \
   --format="table(quotas.metric,quotas.limit,quotas.usage)" | grep CPUS_ALL_REGIONS
 ```
 
-Policz też dyski: ile GB zajmą dyski startowe 15 węzłów przy domyślnym rozmiarze i który limit je obejmuje?
+Limity się nakładają i wygrywa najniższy. Typowe wartości konta próbnego to `E2_CPUS` 24, `CPUS_ALL_REGIONS` 32
+i `SSD_TOTAL_GB` 500, czyli najwyżej sześć takich węzłów naraz. Gdy `PREEMPTIBLE_CPUS` wynosi 0, węzły Spot korzystają
+ze zwykłego limitu.
+
+Policz też dyski: ile GB zajmą dyski startowe sześciu węzłów przy domyślnym rozmiarze i ile zostanie na wolumeny?
 
 ## Co budujesz
 
@@ -52,7 +59,7 @@ Powstaje raz, nie jest usuwana i prawie nic nie kosztuje.
 - bucket na stan Terraforma (dla obu warstw)
 - repozytorium Docker w Artifact Registry z polityką czyszczenia (np. 10 ostatnich wersji obrazu)
 - Workload Identity Federation dla GitHub Actions i dwa konta usług: dla CI i dla bezpiecznika
-- alert budżetowy: 50 $ miesięcznie, progi 50, 90 i 100 %
+- alert budżetowy: równowartość 50 $ miesięcznie w walucie konta rozliczeniowego, progi 50, 90 i 100 %
 
 ### Warstwa sesji: `infra/terraform/cluster`
 
@@ -113,7 +120,7 @@ Warto znać odpowiedź, zanim uznasz etap za skończony.
 3. Czy pull request z cudzego forka może dostać token do Twojego projektu? A inna gałąź niż `main`?
 4. Węzły nie mają publicznych adresów. Którędy pobiorą obraz z Artifact Registry, a którędy z Docker Huba?
 5. Jakim kontem usługi posługują się węzły i czy może ono czytać Twoje obrazy?
-6. Co dokładnie robi alert budżetowy, gdy próg zostanie przekroczony?
+6. Co dokładnie robi alert budżetowy, gdy próg zostanie przekroczony? Czy zadziała, gdy koszty pokrywa kredyt?
 7. Bezpiecznik usunął klaster w nocy, poza Terraformem. Co pokaże rano `terraform plan`?
 
 <details>

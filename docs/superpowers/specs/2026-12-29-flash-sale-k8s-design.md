@@ -56,15 +56,14 @@ mierzalne kryterium zaliczenia.
 
 ## 3. Ograniczenia
 
-- Google Cloud **(właściciel)**. `gcloud` jest zainstalowany i zalogowany; projekt GCP jeszcze nie istnieje / nie jest ustawiony.
+- Google Cloud **(właściciel)**. Używamy istniejącego, pustego projektu na koncie próbnym **(właściciel)**.
 - Repo publiczne: `github.com/mikpaszkowski/flash-sale-k8s`. Żadnych sekretów ani kluczy kont usług w repo;
   CI loguje się do GCP przez Workload Identity Federation. Commity z adresem GitHub noreply (ustawione w repo).
 - Lokalnie: macOS, Docker, kubectl, Terraform, gcloud, gh, Maven, JDK 21. Do doinstalowania: JDK 25, Helm.
-- W okresie próbnym GCP nie można wnioskować o zwiększenie limitów (quota), a bazowy klaster to 12 vCPU. Od etapu 0
-  konto rozliczeniowe musi być płatne; niewykorzystany kredyt 300 $ przechodzi na konto płatne, ale wygasa 90 dni od
-  rejestracji okresu próbnego.
-- Domyślne limity CPU (quota) nowego projektu mogą być niższe niż maksymalny rozmiar klastra z etapów 5 i 7 —
-  sprawdzenie i ewentualny wniosek o zwiększenie są częścią etapu 0.
+- Limity konta próbnego (odczytane 2027-01-02): `E2_CPUS` 24, `CPUS_ALL_REGIONS` 32, `SSD_TOTAL_GB` 500. To najwyżej
+  sześć węzłów e2-standard-4 naraz. Bazowy klaster (12 vCPU) i etapy 0–4 się mieszczą.
+- W okresie próbnym nie można zwiększyć limitów, a kredyt 300 $ wygasa 90 dni od rejestracji. Przed etapem 5 właściciel
+  wybiera: konto płatne i pełna skala albo mniejsza skala (np. `apps` 1–3) z progami dobranymi do niej.
 
 ## 4. Rozważone podejścia
 
