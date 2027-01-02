@@ -9,7 +9,7 @@ skalowania, obsługi nagłych peaków ruchu, Kafki oraz Spring Boot / Spring Clo
 
 Nauka przebiega etapami: prosta konfiguracja → test obciążenia ją psuje → diagnoza i poprawka.
 
-> Status: etap 0 gotowy do budowy. Działa pierwsza usługa (`payment-provider-mock`), CI i bezpiecznik kosztów.
+> Status: etap 0 gotowy do budowy. Gotowe usługi: `payment-provider-mock`, `reservation-service`.
 
 ## Etapy
 
@@ -54,7 +54,8 @@ Schematy to pliki `.drawio.png` z osadzonym diagramem: można je otworzyć i edy
 
 ## Praca z kodem
 
-Potrzebna jest Java 25. Mavena nie trzeba instalować.
+Potrzebna jest Java 25 i działający Docker, bo testy uruchamiają prawdziwego Postgresa i Kafkę w kontenerach.
+Mavena nie trzeba instalować.
 
 ```bash
 ./mvnw verify                                        # budowa i testy

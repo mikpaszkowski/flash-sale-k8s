@@ -18,9 +18,29 @@
 
     <properties>
         <java.version>25</java.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
     </properties>
 
     <modules>
+        <module>libs/common-events</module>
         <module>services/payment-provider-mock</module>
+        <module>services/reservation-service</module>
     </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.github.mikpaszkowski.flashsale</groupId>
+                <artifactId>common-events</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 </project>
