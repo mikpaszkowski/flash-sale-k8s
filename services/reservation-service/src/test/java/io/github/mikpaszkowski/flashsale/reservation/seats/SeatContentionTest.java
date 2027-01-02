@@ -10,7 +10,6 @@ import io.github.mikpaszkowski.flashsale.reservation.reservations.Reservation;
 import io.github.mikpaszkowski.flashsale.reservation.reservations.ReservationService;
 import io.github.mikpaszkowski.flashsale.reservation.reservations.ReservationStore;
 import io.github.mikpaszkowski.flashsale.reservation.reservations.SeatRequest;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -39,6 +38,9 @@ class SeatContentionTest extends IntegrationTest {
     @Autowired
     private Outbox outbox;
 
+    @Autowired
+    private ReservationProperties properties;
+
     @ParameterizedTest
     @EnumSource(LockingStrategy.class)
     void neverGivesOneSeatToTwoReservations(LockingStrategy strategy) throws Exception {
@@ -62,7 +64,7 @@ class SeatContentionTest extends IntegrationTest {
     /** Puszcza wszystkich klientów jednocześnie i zwraca udane rezerwacje. Jedyny dozwolony błąd to 409. */
     private List<Reservation> race(LockingStrategy strategy, int clients, SeatRequest request) throws Exception {
         ReservationService service = new ReservationService(transactionManager, seats, reservations, outbox,
-                new ReservationProperties(Duration.ofMinutes(10), new Locking(strategy, 10)));
+                new ReservationProperties(properties.holdDuration(), new Locking(strategy, 10), properties.outbox()));
         CountDownLatch start = new CountDownLatch(1);
         List<Reservation> reserved = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(clients)) {

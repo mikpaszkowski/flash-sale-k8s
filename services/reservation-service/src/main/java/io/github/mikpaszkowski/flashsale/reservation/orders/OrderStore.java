@@ -51,6 +51,23 @@ public class OrderStore {
         return jdbc.sql(SELECT + "WHERE o.id = :id").param("id", id).query(OrderStore::map).optional();
     }
 
+    /** Blokuje zamówienie do końca transakcji, żeby zdarzenia o nim obsługiwać po kolei. */
+    public Optional<Order> lock(UUID id) {
+        return jdbc.sql(SELECT + "WHERE o.id = :id FOR UPDATE OF o").param("id", id).query(OrderStore::map).optional();
+    }
+
+    public void updateStatus(UUID id, OrderStatus status) {
+        jdbc.sql("UPDATE orders SET status = :status, updated_at = now() WHERE id = :id")
+                .param("id", id)
+                .param("status", status.name())
+                .update();
+    }
+
+    /** Miejsca przestają należeć do zamówienia i mogą trafić do następnego. */
+    public void releaseSeats(UUID id) {
+        jdbc.sql("UPDATE order_seat SET active = false WHERE order_id = :id").param("id", id).update();
+    }
+
     public Optional<Order> findByReservation(UUID reservationId) {
         return jdbc.sql(SELECT + "WHERE o.reservation_id = :reservationId")
                 .param("reservationId", reservationId)

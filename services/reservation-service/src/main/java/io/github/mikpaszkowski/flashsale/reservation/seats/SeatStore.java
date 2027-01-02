@@ -97,4 +97,27 @@ public class SeatStore {
         }
         return changes;
     }
+
+    /** Zwalnia zajęte miejsca rezerwacji. Sprzedanych nie rusza. */
+    public List<SeatChange> release(UUID reservationId) {
+        return jdbc.sql("""
+                        UPDATE seat SET status = 'AVAILABLE', reservation_id = NULL, version = version + 1
+                        WHERE reservation_id = :reservationId AND status = 'HELD'
+                        RETURNING id AS seat_id, section_id, status, version
+                        """)
+                .param("reservationId", reservationId)
+                .query(SeatChange.class)
+                .list();
+    }
+
+    public List<SeatChange> sell(UUID reservationId) {
+        return jdbc.sql("""
+                        UPDATE seat SET status = 'SOLD', version = version + 1
+                        WHERE reservation_id = :reservationId AND status = 'HELD'
+                        RETURNING id AS seat_id, section_id, status, version
+                        """)
+                .param("reservationId", reservationId)
+                .query(SeatChange.class)
+                .list();
+    }
 }

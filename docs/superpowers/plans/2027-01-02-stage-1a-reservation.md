@@ -105,7 +105,7 @@ Kolejność: (1) krótka transakcja sprawdza rezerwację; (2) autoryzacja poza t
 
 **Interfaces:**
 - Consumes: zdarzenia i topiki z zadania 1, `OrderStore` z zadania 3.
-- Produces: wiadomości JSON z kluczem = `eventId` jako tekst; `reservation.outbox.enabled`, `reservation.outbox.interval` (200 ms), `reservation.outbox.batch-size` (100).
+- Produces: wiadomości JSON z kluczem = `eventId` jako tekst; `reservation.outbox.interval` (200 ms), `reservation.outbox.batch-size` (100).
 
 Przejścia: `payments.completed`: `AUTHORIZED → PAID`, miejsca `SOLD`, `inventory.changed`. `payments.failed`: `AUTHORIZED → PAYMENT_FAILED`, miejsca wolne, `order_seat.active = false`, `inventory.changed`; po `PAID` ignorowane. `tickets.issued`: `AUTHORIZED | PAID → TICKET_ISSUED`. Każde zdarzenie zapisuje `messageId` w `processed_message` w tej samej transakcji.
 

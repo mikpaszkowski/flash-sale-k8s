@@ -1,10 +1,36 @@
-# Adres bazy podaje środowisko: SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD.
+# Adresy podaje środowisko:
+#   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
+#   SPRING_KAFKA_BOOTSTRAP_SERVERS
 spring:
   application:
     name: reservation-service
   mvc:
     problemdetails:
       enabled: true
+  task:
+    scheduling:
+      pool:
+        # Osobny wątek dla każdego zadania, żeby niedostępna Kafka nie wstrzymała pozostałych.
+        size: 2
+  cloud:
+    function:
+      definition: paymentCompleted;paymentFailed;ticketIssued
+    stream:
+      bindings:
+        paymentCompleted-in-0:
+          destination: payments.completed
+          group: reservation-service
+        paymentFailed-in-0:
+          destination: payments.failed
+          group: reservation-service
+        ticketIssued-in-0:
+          destination: tickets.issued
+          group: reservation-service
+      kafka:
+        default:
+          producer:
+            # Outbox oznacza zdarzenie jako wysłane dopiero po potwierdzeniu brokera.
+            sync: true
 
 management:
   endpoints:
@@ -29,3 +55,7 @@ reservation:
     strategy: optimistic
     # Ile razy próbować, gdy ktoś inny zajął wybrane miejsca w tej samej chwili.
     max-attempts: 10
+  outbox:
+    # Jak często sprawdzać, czy są zdarzenia do wysłania, i ile wysyłać w jednej transakcji.
+    interval: 200ms
+    batch-size: 100
