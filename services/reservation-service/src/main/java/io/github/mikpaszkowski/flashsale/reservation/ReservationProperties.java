@@ -11,11 +11,17 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("reservation")
 public record ReservationProperties(
-        @NotNull Duration holdDuration, @NotNull @Valid Locking locking, @NotNull @Valid Outbox outbox) {
+        @NotNull Duration holdDuration,
+        @NotNull @Valid Locking locking,
+        @NotNull @Valid Outbox outbox,
+        @NotNull @Valid Expiry expiry) {
 
     public record Locking(@NotNull LockingStrategy strategy, @Positive int maxAttempts) {
     }
 
     public record Outbox(@NotNull Duration interval, @Positive int batchSize) {
+    }
+
+    public record Expiry(@NotNull Duration interval, @Positive int batchSize) {
     }
 }

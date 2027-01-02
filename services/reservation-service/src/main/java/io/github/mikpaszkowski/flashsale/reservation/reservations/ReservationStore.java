@@ -57,6 +57,25 @@ public class ReservationStore {
         jdbc.sql("UPDATE reservation SET status = 'CHECKED_OUT' WHERE id = :id").param("id", id).update();
     }
 
+    public void markExpired(UUID id) {
+        jdbc.sql("UPDATE reservation SET status = 'EXPIRED' WHERE id = :id").param("id", id).update();
+    }
+
+    /** Po terminie i bez checkoutu. Gdy inna replika już je obsługuje, zapytanie czeka na jej wynik. */
+    public List<Expired> lockExpired(int limit) {
+        return jdbc.sql("""
+                        SELECT id, event_id FROM reservation
+                        WHERE status = 'HELD' AND expires_at < now()
+                        ORDER BY expires_at, id LIMIT :limit FOR UPDATE
+                        """)
+                .param("limit", limit)
+                .query(Expired.class)
+                .list();
+    }
+
+    public record Expired(UUID id, long eventId) {
+    }
+
     private Reservation map(ResultSet row, int rowNumber) throws SQLException {
         List<Long> seatIds = List.of((Long[]) row.getArray("seat_ids").getArray());
         return new Reservation(

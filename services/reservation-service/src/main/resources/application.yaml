@@ -59,3 +59,7 @@ reservation:
     # Jak często sprawdzać, czy są zdarzenia do wysłania, i ile wysyłać w jednej transakcji.
     interval: 200ms
     batch-size: 100
+  expiry:
+    # Jak często zwalniać miejsca z rezerwacji po terminie i ile rezerwacji w jednej transakcji.
+    interval: 5s
+    batch-size: 500

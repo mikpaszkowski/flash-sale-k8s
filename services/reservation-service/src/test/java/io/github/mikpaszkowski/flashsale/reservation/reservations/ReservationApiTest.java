@@ -136,13 +136,16 @@ class ReservationApiTest extends IntegrationTest {
     }
 
     @Test
-    void requiresClientId() throws Exception {
+    void requiresValidClientId() throws Exception {
         String body = """
                 {"eventId":1,"seatIds":[1000001]}""";
 
         mvc.perform(post("/api/reservations").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/reservations").header("X-Client-Id", " ")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/reservations").header("X-Client-Id", "x".repeat(129))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
     }

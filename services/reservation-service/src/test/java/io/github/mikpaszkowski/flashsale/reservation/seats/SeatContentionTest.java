@@ -64,7 +64,8 @@ class SeatContentionTest extends IntegrationTest {
     /** Puszcza wszystkich klientów jednocześnie i zwraca udane rezerwacje. Jedyny dozwolony błąd to 409. */
     private List<Reservation> race(LockingStrategy strategy, int clients, SeatRequest request) throws Exception {
         ReservationService service = new ReservationService(transactionManager, seats, reservations, outbox,
-                new ReservationProperties(properties.holdDuration(), new Locking(strategy, 10), properties.outbox()));
+                new ReservationProperties(
+                        properties.holdDuration(), new Locking(strategy, 10), properties.outbox(), properties.expiry()));
         CountDownLatch start = new CountDownLatch(1);
         List<Reservation> reserved = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(clients)) {

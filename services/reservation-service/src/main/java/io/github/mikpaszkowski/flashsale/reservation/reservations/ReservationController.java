@@ -2,6 +2,7 @@ package io.github.mikpaszkowski.flashsale.reservation.reservations;
 
 import io.github.mikpaszkowski.flashsale.reservation.seats.Seat;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -35,7 +36,8 @@ class ReservationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ReservationResponse reserve(
-            @RequestHeader("X-Client-Id") @NotBlank String clientId, @RequestBody ReservationRequest request) {
+            @RequestHeader("X-Client-Id") @NotBlank @Size(max = 128) String clientId,
+            @RequestBody ReservationRequest request) {
         return ReservationResponse.of(service.reserve(clientId, request.toSeatRequest()));
     }
 

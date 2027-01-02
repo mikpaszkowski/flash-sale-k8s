@@ -48,7 +48,7 @@
   - `TicketIssued(…, UUID orderId, long eventId, List<Long> seatIds)`
 - `SeedEvents.ALL: List<SeedEvent>`, `SeedEvent(long id, String name, int sections, int seatsPerSection, long price)`; `seatId(section, number) = id * 1_000_000 + (section - 1) * seatsPerSection + number`, `sectionId(n) = "S01"…`. Wydarzenie 1 jest gorące: 50 sektorów po 1000 miejsc. Wydarzenia 2–5: 10 sektorów po 200 miejsc.
 
-- [ ] Test → FAIL → implementacja → PASS → commit `Add shared Kafka events`.
+- [x] Test → FAIL → implementacja → PASS → commit `Add shared Kafka events`.
 
 ---
 
@@ -70,10 +70,10 @@ Strategie (`reservation.locking.strategy`), każda próba w osobnej transakcji:
 - `pessimistic`: `SELECT … ORDER BY id FOR UPDATE`.
 - `skip-locked`: `SELECT … ORDER BY id FOR UPDATE SKIP LOCKED`.
 
-- [ ] Testy API (wszystkie odpowiedzi z bloku Interfaces; zapis `inventory.changed` w outboxie razem z rezerwacją).
-- [ ] `SeatContentionTest` dla każdej strategii: 50 wątków po 2 miejsca w sektorze z 40 miejscami → żadne miejsce nie ma dwóch rezerwacji, suma miejsc w udanych rezerwacjach równa się liczbie miejsc `HELD`; 20 wątków o to samo miejsce → dokładnie jedno `201`.
-- [ ] `SeedRunnerTest`: dwukrotne uruchomienie daje 58 000 miejsc.
-- [ ] FAIL → implementacja → PASS → commit `Add seat reservation with selectable locking`.
+- [x] Testy API (wszystkie odpowiedzi z bloku Interfaces; zapis `inventory.changed` w outboxie razem z rezerwacją).
+- [x] `SeatContentionTest` dla każdej strategii: 50 wątków po 2 miejsca w sektorze z 40 miejscami → żadne miejsce nie ma dwóch rezerwacji, suma miejsc w udanych rezerwacjach równa się liczbie miejsc `HELD`; 20 wątków o to samo miejsce → dokładnie jedno `201`.
+- [x] `SeedRunnerTest`: dwukrotne uruchomienie daje 58 000 miejsc.
+- [x] FAIL → implementacja → PASS → commit `Add seat reservation with selectable locking`.
 
 ---
 
@@ -91,8 +91,8 @@ Strategie (`reservation.locking.strategy`), każda próba w osobnej transakcji:
 
 Kolejność: (1) krótka transakcja sprawdza rezerwację; (2) autoryzacja poza transakcją; (3) druga transakcja blokuje rezerwację, sprawdza, że nadal jest `HELD`, tworzy zamówienie i `orders.authorized`. Rezerwacja po terminie, ale jeszcze niezwolniona, przechodzi. `payment.read-timeout` domyślnie puste, czyli brak limitu.
 
-- [ ] Testy: każda odpowiedź z bloku Interfaces; po `402` i `503` rezerwacja zostaje `HELD` i ponowny checkout się udaje; ponowiony i równoległy checkout → to samo `orderId`; wygaśnięcie w trakcie autoryzacji → `409`, zero zamówień.
-- [ ] FAIL → implementacja → PASS → commit `Add checkout with synchronous payment authorization`.
+- [x] Testy: każda odpowiedź z bloku Interfaces; po `402` i `503` rezerwacja zostaje `HELD` i ponowny checkout się udaje; ponowiony i równoległy checkout → to samo `orderId`; wygaśnięcie w trakcie autoryzacji → `409`, zero zamówień.
+- [x] FAIL → implementacja → PASS → commit `Add checkout with synchronous payment authorization`.
 
 ---
 
@@ -109,8 +109,8 @@ Kolejność: (1) krótka transakcja sprawdza rezerwację; (2) autoryzacja poza t
 
 Przejścia: `payments.completed`: `AUTHORIZED → PAID`, miejsca `SOLD`, `inventory.changed`. `payments.failed`: `AUTHORIZED → PAYMENT_FAILED`, miejsca wolne, `order_seat.active = false`, `inventory.changed`; po `PAID` ignorowane. `tickets.issued`: `AUTHORIZED | PAID → TICKET_ISSUED`. Każde zdarzenie zapisuje `messageId` w `processed_message` w tej samej transakcji.
 
-- [ ] Testy: wiadomość w Kafce ma właściwy topik, klucz i treść; każde przejście; powtórzone zdarzenie bez skutku; odwrotna kolejność z Review Focus 3; przy niedziałającej Kafce wiersz zostaje niewysłany, a potem wychodzi.
-- [ ] FAIL → implementacja → PASS → commit `Publish outbox to Kafka and handle payment results`.
+- [x] Testy: wiadomość w Kafce ma właściwy topik, klucz i treść; każde przejście; powtórzone zdarzenie bez skutku; odwrotna kolejność z Review Focus 3; przy niedziałającej Kafce wiersz zostaje niewysłany, a potem wychodzi.
+- [x] FAIL → implementacja → PASS → commit `Publish outbox to Kafka and handle payment results`.
 
 ---
 
@@ -124,5 +124,16 @@ Przejścia: `payments.completed`: `AUTHORIZED → PAID`, miejsca `SOLD`, `invent
 - Produces: `reservation.hold-duration` (10 min), `reservation.expiry.interval` (5 s), `reservation.expiry.batch-size` (500).
 - Produces (HTTP): `GET /admin/audit` → `{"ok", "seatsInManyOrders", "ordersWithoutSeats", "paidWithoutTicket", "authorizedOverFiveMinutes", "unpublishedMessages"}`; `ok` zależy tylko od dwóch pierwszych liczb (wymagane zawsze, §5.8).
 
-- [ ] Testy: wygasła rezerwacja → `EXPIRED`, miejsca wolne, `inventory.changed`; rezerwacja po checkoucie nigdy nie wygasa; dwa zadania naraz nie zwalniają niczego dwa razy; audyt wykrywa zamówienie, któremu ręcznie odebrano miejsca.
-- [ ] FAIL → implementacja → PASS; obraz się buduje i startuje z Postgresem i Kafką; commit `Add reservation expiry, audit and image`.
+- [x] Testy: wygasła rezerwacja → `EXPIRED`, miejsca wolne, `inventory.changed`; rezerwacja po checkoucie nigdy nie wygasa; dwa zadania naraz nie zwalniają niczego dwa razy; audyt wykrywa zamówienie, któremu ręcznie odebrano miejsca.
+- [x] FAIL → implementacja → PASS; obraz się buduje i startuje z Postgresem i Kafką; commit `Add reservation expiry, audit and image`.
+
+---
+
+## Ustalenia do opisów etapów
+
+- **Start bez Kafki.** `reservation-service` uruchomiony przy niedostępnej Kafce nie jest gotowy, dopóki ona nie wróci
+  (sprawdzone: ponad 4 minuty czekania, gotowość zaraz po powrocie Kafki). To domyślne zachowanie Spring Cloud Stream.
+  Skutki: w etapie 1 zły adres Kafki wygląda jak pod, który nigdy nie jest gotowy, a w etapie 7 podczas awarii brokera
+  nie da się dołożyć replik. Działająca już replika obsługuje rezerwacje i checkout normalnie.
+- **Adres Kafki** podaje się przez `SPRING_KAFKA_BOOTSTRAP_SERVERS`.
+- **Seed** to ten sam obraz z `SPRING_PROFILES_ACTIVE=seed`. Potrzebuje tylko bazy i sam kończy pracę.

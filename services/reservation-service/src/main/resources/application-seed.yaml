@@ -1,0 +1,8 @@
+# Jednorazowe założenie danych startowych: SPRING_PROFILES_ACTIVE=seed.
+# Bez serwera HTTP i bez Kafki, potrzebna jest tylko baza.
+spring:
+  main:
+    web-application-type: none
+  cloud:
+    function:
+      definition: ""
