@@ -45,6 +45,18 @@ public class ReservationStore {
         return jdbc.sql("SELECT * FROM reservation WHERE id = :id").param("id", id).query(this::map).optional();
     }
 
+    /** Blokuje rezerwację do końca transakcji, żeby checkout i wygasanie nie zmieniły jej jednocześnie. */
+    public Optional<Reservation> lock(UUID id) {
+        return jdbc.sql("SELECT * FROM reservation WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(this::map)
+                .optional();
+    }
+
+    public void markCheckedOut(UUID id) {
+        jdbc.sql("UPDATE reservation SET status = 'CHECKED_OUT' WHERE id = :id").param("id", id).update();
+    }
+
     private Reservation map(ResultSet row, int rowNumber) throws SQLException {
         List<Long> seatIds = List.of((Long[]) row.getArray("seat_ids").getArray());
         return new Reservation(

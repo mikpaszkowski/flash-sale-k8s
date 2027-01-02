@@ -5,9 +5,6 @@ spring:
   mvc:
     problemdetails:
       enabled: true
-  jackson:
-    deserialization:
-      fail-on-unknown-properties: true
 
 management:
   endpoints:
@@ -18,6 +15,11 @@ management:
     health:
       probes:
         enabled: true
+
+payment:
+  base-url: http://payment-service:8080
+  # Ile czekać na autoryzację, np. 2s. Puste oznacza czekanie bez końca.
+  read-timeout:
 
 reservation:
   # Ile czasu klient ma na checkout, zanim miejsca wrócą do sprzedaży.
