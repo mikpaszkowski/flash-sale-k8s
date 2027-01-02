@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: payment-provider-mock
+  threads:
+    virtual:
+      # Wolny operator ma być wolny przez ustawione opóźnienie, a nie przez kolejkę do własnej puli wątków.
+      enabled: true
+  jackson:
+    deserialization:
+      # Literówka w polu ma dać 400, a nie zostać po cichu zignorowana.
+      fail-on-unknown-properties: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# Zachowanie operatora na starcie. W trakcie działania zmienia je POST /admin/behavior.
+mock:
+  behavior:
+    authorize:
+      latency-p50-ms: 80
+      latency-p99-ms: 300
+      error-rate: 0
+      outage: false
+    capture:
+      latency-p50-ms: 120
+      latency-p99-ms: 500
+      error-rate: 0
+      outage: false

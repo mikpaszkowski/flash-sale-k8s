@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.superpowers
+**/target
+docs
+infra
+load-tests
+scripts
+*.md
+
+# Tymczasowe poświadczenia tworzone w CI przez google-github-actions/auth
+gha-creds-*.json

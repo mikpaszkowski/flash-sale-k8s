@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Ręczne uruchomienie dobudowuje obrazy, których brakuje w rejestrze.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: europe-west1-docker.pkg.dev
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: Testy usług
+        run: ./mvnw -B -ntp verify
+      - name: Testy skryptów
+        run: |
+          shellcheck scripts/*.sh scripts/tests/*.sh
+          for test in scripts/tests/*.test.sh; do bash "$test"; done
+      - name: Poprawność workflow
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+
+  services:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        name: Usługi z Dockerfile
+        run: |
+          names=$(for f in services/*/Dockerfile; do basename "$(dirname "$f")"; done | jq -Rnc '[inputs]')
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: [test, services]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # logowanie do GCP bez kluczy (Workload Identity Federation)
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.services.outputs.names) }}
+    env:
+      # Do rejestru trafiają tylko obrazy z main i dopiero, gdy zmienne z etapu 0 są ustawione.
+      PUBLISH: ${{ github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # image-tag.sh potrzebuje historii
+
+      - id: image
+        name: Nazwa i tag obrazu
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          tag=$(scripts/image-tag.sh "$SERVICE")
+          echo "ref=$REGISTRY/${PROJECT_ID:-local}/flash-sale/$SERVICE:$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - id: auth
+        if: env.PUBLISH == 'true'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - id: registry
+        name: Czy obraz już jest w rejestrze
+        if: env.PUBLISH == 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          if docker buildx imagetools inspect "$REF" > /dev/null 2>&1; then
+            echo "Obraz już istnieje: $REF"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Budowa obrazu
+        if: steps.registry.outputs.exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/${{ matrix.service }}/Dockerfile
+          platforms: linux/amd64
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.image.outputs.ref }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
