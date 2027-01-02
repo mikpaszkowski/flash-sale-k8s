@@ -1,0 +1,29 @@
+# Adres bazy podaje środowisko: SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD.
+spring:
+  application:
+    name: reservation-service
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+reservation:
+  # Ile czasu klient ma na checkout, zanim miejsca wrócą do sprzedaży.
+  hold-duration: 10m
+  locking:
+    # optimistic | pessimistic | skip-locked
+    strategy: optimistic
+    # Ile razy próbować, gdy ktoś inny zajął wybrane miejsca w tej samej chwili.
+    max-attempts: 10

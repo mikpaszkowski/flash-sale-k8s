@@ -24,6 +24,7 @@
     <modules>
         <module>libs/common-events</module>
         <module>services/payment-provider-mock</module>
+        <module>services/reservation-service</module>
     </modules>
 
     <dependencyManagement>
